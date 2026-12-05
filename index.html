@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TroyAI · Bebek Troy</title>
+<style>
+:root{--bg:#0b1020;--panel:#141b34;--line:#26305a;--ink:#e8ecff;--mut:#8b96c9;--acc:#4da3ff;--acc2:#7c5cff;--me:#1d4ed8;--troy:#1b2447}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(1200px 600px at 50% -10%,#1a2455 0,var(--bg) 60%);color:var(--ink);font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;min-height:100vh;display:flex;justify-content:center}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+main{width:100%;max-width:760px;display:flex;flex-direction:column;height:100vh;padding:14px}
+header{display:flex;align-items:center;gap:12px;padding:6px 4px 12px}
+.logo{width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,var(--acc),var(--acc2));display:grid;place-items:center;font-size:24px;box-shadow:0 0 22px #4da3ff55}
+h1{font-size:20px;margin:0}
+.alt{color:var(--mut);font-size:13px}
+#durum{margin-left:auto;font-size:12px;color:var(--mut);text-align:right}
+#sohbet{flex:1;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.m{max-width:85%;padding:9px 13px;border-radius:14px;white-space:pre-wrap;word-wrap:break-word}
+.sen{align-self:flex-end;background:var(--me);border-bottom-right-radius:4px}
+.troy{align-self:flex-start;background:var(--troy);border:1px solid var(--line);border-bottom-left-radius:4px}
+.sis{color:var(--mut);font-size:13px;text-align:center;padding:4px}
+.araclar{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0}
+.araclar button,.araclar select{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}
+.araclar button:hover{border-color:var(--acc)}
+form{display:flex;gap:8px;margin-top:10px}
+input[type=text]{flex:1;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font:inherit;outline:none}
+input[type=text]:focus{border-color:var(--acc)}
+form button{background:linear-gradient(135deg,var(--acc),var(--acc2));border:0;color:#fff;border-radius:12px;padding:0 20px;font:inherit;font-weight:600;cursor:pointer}
+button:disabled,input:disabled{opacity:.5;cursor:default}
+.not{font-size:12px;color:var(--mut);text-align:center;margin-top:8px}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="logo">🧠</div>
+  <div><h1>TroyAI</h1><div class="alt">Seviye 1 · Bebek Troy · harf harf öğrenen minik beyin</div></div>
+  <div id="durum">Beyin yükleniyor…</div>
+</header>
+<div id="sohbet" aria-live="polite"></div>
+<div class="araclar">
+  <button type="button" id="hikaye">📖 Hikâye yaz</button>
+  <button type="button" id="ornek1">Sen kimsin?</button>
+  <button type="button" id="ornek2">Arabaları sever misin?</button>
+  <button type="button" id="ornek3">Uyur musun?</button>
+  <select id="sicak" title="Yaratıcılık">
+    <option value="0.5">Sakin 😌</option>
+    <option value="0.7" selected>Normal 🙂</option>
+    <option value="1.0">Çılgın 🤪</option>
+  </select>
+</div>
+<form id="f"><input type="text" id="giris" placeholder="Troy'a bir şey yaz…" autocomplete="off" disabled><button id="gonder" disabled>Gönder</button></form>
+<div class="not">Troy hâlâ bebek 👶 Bazen saçmalar, çünkü sadece küçük bir Türkçe metinle öğrendi. Beyni senin tarayıcında çalışır, hiçbir yere veri gitmez.</div>
+</main>
+<script src="troy.js"></script>
+<script>
+(function () {
+  var sohbet = document.getElementById('sohbet'), giris = document.getElementById('giris'), gonder = document.getElementById('gonder');
+  var durum = document.getElementById('durum'), sicak = document.getElementById('sicak');
+  var troy = null, mesgul = false;
+
+  function balon(sinif, metin) {
+    var d = document.createElement('div');
+    d.className = 'm ' + sinif; d.textContent = metin;
+    sohbet.appendChild(d); sohbet.scrollTop = sohbet.scrollHeight;
+    return d;
+  }
+  function not(metin) {
+    var d = document.createElement('div'); d.className = 'sis'; d.textContent = metin;
+    sohbet.appendChild(d);
+  }
+  function kilit(k) {
+    mesgul = k; giris.disabled = k || !troy; gonder.disabled = k || !troy;
+    ['hikaye', 'ornek1', 'ornek2', 'ornek3'].forEach(function (i) { document.getElementById(i).disabled = k || !troy; });
+    if (!k && troy) giris.focus();
+  }
+
+  // Harf harf yazma efekti
+  function yaz(el, gen, bitti) {
+    var cikti = '';
+    (function sonraki() {
+      var r = gen.next();
+      if (r.done) { el.textContent = cikti.trim() || '…'; return bitti(); }
+      cikti += r.value; el.textContent = cikti; sohbet.scrollTop = sohbet.scrollHeight;
+      setTimeout(sonraki, 14);
+    })();
+  }
+
+  function sor(soru) {
+    if (!troy || mesgul || !soru.trim()) return;
+    balon('sen', soru);
+    var b = balon('troy', '…');
+    kilit(true);
+    setTimeout(function () {
+      var gen = troy.akis('Soru: ' + soru.trim() + '\nTroy:', { dur: '\n', enFazla: 160, sicaklik: parseFloat(sicak.value) });
+      yaz(b, gen, function () { kilit(false); });
+    }, 30);
+  }
+
+  function hikayeYaz() {
+    if (!troy || mesgul) return;
+    var basla = ['Bir gün', 'Akşam', 'Troy', 'Sabah', 'Kışın'][Math.floor(Math.random() * 5)];
+    balon('sen', '📖 Hikâye yaz (' + basla + '…)');
+    var b = balon('troy', basla);
+    kilit(true);
+    setTimeout(function () {
+      var gen = troy.akis(basla, { enFazla: 260, sicaklik: parseFloat(sicak.value) });
+      var cikti = basla;
+      (function sonraki() {
+        var r = gen.next();
+        if (r.done) { b.textContent = cikti; return kilit(false); }
+        cikti += r.value; b.textContent = cikti; sohbet.scrollTop = sohbet.scrollHeight;
+        setTimeout(sonraki, 12);
+      })();
+    }, 30);
+  }
+
+  document.getElementById('f').addEventListener('submit', function (e) {
+    e.preventDefault(); var s = giris.value; giris.value = ''; sor(s);
+  });
+  document.getElementById('hikaye').addEventListener('click', hikayeYaz);
+  document.getElementById('ornek1').addEventListener('click', function () { sor('Sen kimsin?'); });
+  document.getElementById('ornek2').addEventListener('click', function () { sor('Arabaları sever misin?'); });
+  document.getElementById('ornek3').addEventListener('click', function () { sor('Uyur musun?'); });
+
+  kilit(true);
+  Promise.all([
+    fetch('beyin.json').then(function (r) { if (!r.ok) throw new Error('beyin.json'); return r.json(); }),
+    fetch('beyin_b64.txt').then(function (r) { if (!r.ok) throw new Error('beyin_b64.txt'); return r.text(); }).then(function (t) {
+      var bin = atob(t.trim()), u = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+      return u.buffer;
+    })
+  ]).then(function (v) {
+    troy = new Troy(v[0], v[1]);
+    durum.textContent = '✅ Hazır · ' + v[0].adim + '. adım';
+    not('Merhaba! Ben Troy 👋 Bana bir şey yaz ya da hikâye yazdır.');
+    kilit(false);
+  }).catch(function (e) {
+    durum.textContent = '❌ Beyin yüklenemedi';
+    not('Beyin dosyaları (beyin.json, beyin_b64.txt) bulunamadı. index.html ile aynı yerde olmalı.');
+  });
+})();
+</script>
+</body>
+</html>
