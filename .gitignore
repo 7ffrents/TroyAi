@@ -1,3 +1,7 @@
 .venv/
 __pycache__/
 beyin.pt
+egitim_metni.txt
+tokenler*.npy
+seviye2/beyin2.pt
+seviye3/beyin3.pt

@@ -7,8 +7,8 @@ Frdji Troy'un sıfırdan, seviye seviye geliştirilen yapay zekâsı.
 | Seviye | Ad | Durum |
 |---|---|---|
 | 1 | 👶 Bebek Troy: harf harf yazmayı öğrenen minik beyin | ✅ Hazır |
-| 2 | 📚 Okul Çağı Troy: kelime parçalarıyla öğrenme | ⏳ Sırada |
-| 3 | 🧠 Büyük Troy: daha büyük beyin, daha çok Türkçe metin | ⏳ |
+| 2 | 📚 Okul Çağı Troy: kelime parçalarıyla öğrenme, gerçek Türkçe haber metni | ✅ Hazır (`seviye2/`) |
+| 3 | 💻 Kodcu Troy: Türkçe + Python/JavaScript/HTML/CSS kodu | ✅ İlk sürüm (`seviye3/`), saçmalıyor ama kod şeklinde yazıyor |
 | 4 | 💬 Sohbetçi Troy: soru-cevap öğrenme | ⏳ |
 | 5 | 🌐 Webli Troy: tarayıcıdan sohbet | ⏳ |
 
@@ -53,3 +53,17 @@ Eğitimi `Ctrl+C` ile durdurursan beyin kaydedilir, tekrar `egit.py` çalıştı
 ```
 
 GitHub Pages açıksa (Settings → Pages → main) sayfa `https://7ffrents.github.io/TroyAi/` adresinde yayınlanır.
+
+## Seviye 2 ve 3
+
+- `seviye2/`: Okul Çağı Troy. 3 milyon parametre, 6000 kelime parçası, haber metniyle eğitildi (2000 adım).
+- `seviye3/`: Kodcu Troy. 3,4 milyon parametre, 8000 kelime parçası, Türkçe + kod karışımıyla eğitildi (1500 adım).
+- Eğitim verisi (haber metni, kod) repoda **yok**: haber metni telifli, kod kendi bilgisayardaki Python kurulumundan toplanır (`seviye3/veri_hazirla3.py`).
+- Hazır ağırlıklar repoda: `seviye2/agirlik2.pt`, `seviye3/agirlik3.pt`.
+
+Kodcu Troy ile yazmak için:
+
+```bash
+cd seviye3
+../.venv/bin/python3 yaz3.py
+```
