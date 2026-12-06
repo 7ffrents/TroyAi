@@ -30,6 +30,21 @@ OGRENME = 6e-4
 torch.set_num_threads(max(1, os.cpu_count() or 1))
 
 
+def aygit_sec():
+    """Ekran kartı çalışıyorsa onu, yoksa işlemciyi seç. (TROY_AYGIT=cpu yazarsan her zaman CPU)"""
+    if os.environ.get("TROY_AYGIT", "").lower() == "cpu" or not torch.cuda.is_available():
+        return torch.device("cpu"), "CPU"
+    try:  # kart görünüyor ama gerçekten hesap yapabiliyor mu? (eski kartlarda burada patlar)
+        a = torch.randn(64, 64, device="cuda")
+        torch.softmax(a @ a, dim=-1).sum().item()
+        return torch.device("cuda"), "GPU: " + torch.cuda.get_device_name(0)
+    except Exception as e:
+        return torch.device("cpu"), f"CPU (ekran kartı görünüyor ama çalışmadı: {str(e)[:80]})"
+
+
+AYGIT, AYGIT_AD = aygit_sec()
+
+
 def yol(ad):
     return os.path.join(KLASOR, ad)
 
@@ -107,7 +122,9 @@ class Motor:
             self.log(f"Beyin yüklendi: {self.adim}. adım (agirlik3.pt)")
         else:
             self.log("Kayıtlı beyin yok, sıfırdan başlanacak.")
+        self.model.to(AYGIT)
         self.model.eval()
+        self.log(f"Aygıt: {AYGIT_AD}")
 
     # ---- veri
     def _veri(self):
@@ -144,7 +161,8 @@ class Motor:
                        yol("beyin3.pt.gecici"))
             os.replace(yol("beyin3.pt.gecici"), yol("beyin3.pt"))
         if hafif:
-            torch.save({"model": self.model.state_dict(), "ayarlar": ayar, "adim": self.adim}, yol("agirlik3.pt"))
+            torch.save({"model": {k: v.cpu() for k, v in self.model.state_dict().items()}, "ayarlar": ayar, "adim": self.adim},
+                       yol("agirlik3.pt"))
 
     # ---- eğitim (ayrı iş parçacığında çalışır)
     def egit(self, adim_sayisi, bitti):
@@ -170,6 +188,7 @@ class Motor:
                 for g in opt.param_groups:
                     g["lr"] = lr
                 x, y = self._parti(egitim)
+                x, y = x.to(AYGIT), y.to(AYGIT)
                 _, kayip = self.model(x, y)
                 opt.zero_grad(set_to_none=True)
                 kayip.backward()
@@ -199,7 +218,7 @@ class Motor:
         ids = self.tok.encode(f"### {tur}\n{bas}").ids
         n0 = len(ids)
         for _ in range(en_fazla):
-            logits, _ = self.model(torch.tensor([ids[-BLOK:]]))
+            logits, _ = self.model(torch.tensor([ids[-BLOK:]], device=AYGIT))
             l = logits[0, -1] / sicaklik
             v, _ = torch.topk(l, 40)
             l[l < v[-1]] = -float("inf")
@@ -217,46 +236,185 @@ class Motor:
 
 
 # ---------------------------------------------------------------- pencere
+RENK = {
+    "zemin": "#0a0a0c", "panel": "#131317", "cizgi": "#2a2a31",
+    "kirmizi": "#ff1f1f", "koyu": "#8f1010", "parlak": "#ff4d4d",
+    "metin": "#ececf0", "soluk": "#8a8a94", "terminal": "#050506",
+}
+YAZI = "DejaVu Sans Mono"
+BASLIK = "DejaVu Sans"
+
+_HARFLER = [
+    [" _____ ", "|_   _|", "  | |  ", "  | |  ", "  |_|  "],
+    [" ____  ", "|  _ \\ ", "| |_) |", "|  _ < ", "|_| \\_\\"],
+    ["  ___  ", " / _ \\ ", "| | | |", "| |_| |", " \\___/ "],
+    ["__   __", "\\ \\ / /", " \\ V / ", "  | |  ", "  |_|  "],
+]
+BANNER = "\n".join("".join(h[i] for h in _HARFLER) for i in range(5))
+
+
 def arayuz():
+    import re
     import tkinter as tk
-    from tkinter import ttk
-    from tkinter.scrolledtext import ScrolledText
+
+    R = RENK
+
+    class Dugme(tk.Label):
+        """Kırmızı ROG tarzı düğme (dolu ya da çerçeveli)."""
+
+        def __init__(self, ana, metin, komut, dolu=False, genislik=12):
+            super().__init__(ana, text=metin, width=genislik, font=(YAZI, 10, "bold"),
+                             padx=10, pady=6, bd=0)
+            self.komut, self.dolu, self.etkin = komut, dolu, True
+            self.bind("<Button-1>", self._tikla)
+            self.bind("<Enter>", lambda e: self._boya(True))
+            self.bind("<Leave>", lambda e: self._boya(False))
+            self._boya(False)
+
+        def _tikla(self, _=None):
+            if self.etkin:
+                self.komut()
+
+        def _boya(self, ustunde):
+            if not self.etkin:
+                self.configure(bg=R["panel"], fg="#55555d", cursor="arrow", highlightthickness=1,
+                               highlightbackground=R["cizgi"], highlightcolor=R["cizgi"])
+            elif self.dolu:
+                self.configure(bg=R["parlak"] if ustunde else R["kirmizi"], fg="#ffffff",
+                               cursor="hand2", highlightthickness=0)
+            else:
+                self.configure(bg=R["koyu"] if ustunde else R["panel"],
+                               fg="#ffffff" if ustunde else R["parlak"], cursor="hand2",
+                               highlightthickness=1, highlightbackground=R["kirmizi"],
+                               highlightcolor=R["kirmizi"])
+
+        def ac(self, durum):
+            self.etkin = bool(durum)
+            self._boya(False)
+
+    class Secici(tk.Frame):
+        """Yan yana etiketlerden biri seçilir."""
+
+        def __init__(self, ana, secenekler, varsayilan):
+            super().__init__(ana, bg=R["zemin"])
+            self.deger = varsayilan
+            self.etiketler = {}
+            for s in secenekler:
+                e = tk.Label(self, text=s, font=(YAZI, 9, "bold"), padx=8, pady=3, cursor="hand2")
+                e.pack(side="left", padx=2)
+                e.bind("<Button-1>", lambda ev, s=s: self.sec(s))
+                self.etiketler[s] = e
+            self.sec(varsayilan)
+
+        def sec(self, s):
+            self.deger = s
+            for k, e in self.etiketler.items():
+                if k == s:
+                    e.configure(bg=R["kirmizi"], fg="#ffffff")
+                else:
+                    e.configure(bg=R["panel"], fg=R["soluk"])
 
     kuyruk = queue.Queue()
     kok = tk.Tk()
-    kok.title("TroyAI - Kodcu Troy")
-    kok.geometry("760x520")
+    kok.title("TroyAI")
+    kok.geometry("920x680")
+    kok.minsize(720, 540)
+    kok.configure(bg=R["zemin"])
 
-    ust = ttk.Frame(kok, padding=10)
-    ust.pack(fill="x")
-    ttk.Label(ust, text="Kaç adım eğitilsin?").pack(side="left")
-    adim_kutu = ttk.Entry(ust, width=8)
+    # ---- üst şerit
+    ust = tk.Frame(kok, bg=R["zemin"])
+    ust.pack(fill="x", padx=18, pady=(14, 6))
+    tk.Label(ust, text="TROY", font=(BASLIK, 30, "bold"), fg=R["kirmizi"], bg=R["zemin"]).pack(side="left")
+    tk.Label(ust, text="AI", font=(BASLIK, 30, "bold"), fg=R["metin"], bg=R["zemin"]).pack(side="left", padx=(6, 0))
+    sag = tk.Frame(ust, bg=R["zemin"])
+    sag.pack(side="right")
+    durum = tk.Label(sag, text="BEYİN  ...", font=(YAZI, 11, "bold"), fg=R["metin"], bg=R["zemin"], anchor="e")
+    durum.pack(anchor="e")
+    aygit_et = tk.Label(sag, text="Aygıt: ...", font=(YAZI, 9), fg=R["soluk"], bg=R["zemin"], anchor="e")
+    aygit_et.pack(anchor="e")
+    tk.Frame(kok, height=2, bg=R["kirmizi"]).pack(fill="x", padx=18)
+
+    # ---- kontrol paneli
+    pano = tk.Frame(kok, bg=R["panel"], highlightthickness=1, highlightbackground=R["cizgi"])
+    pano.pack(fill="x", padx=18, pady=(12, 0))
+    ic = tk.Frame(pano, bg=R["panel"])
+    ic.pack(fill="x", padx=12, pady=10)
+    tk.Label(ic, text="ADIM SAYISI", font=(YAZI, 9, "bold"), fg=R["soluk"], bg=R["panel"]).pack(side="left")
+    adim_kutu = tk.Entry(ic, width=9, font=(YAZI, 12, "bold"), bg=R["zemin"], fg=R["metin"],
+                         insertbackground=R["kirmizi"], relief="flat", justify="center",
+                         highlightthickness=1, highlightbackground=R["cizgi"], highlightcolor=R["kirmizi"])
     adim_kutu.insert(0, "1000")
-    adim_kutu.pack(side="left", padx=6)
-    btn_egit = ttk.Button(ust, text="Eğit")
-    btn_bitir = ttk.Button(ust, text="Bitir", state="disabled")
-    btn_konus = ttk.Button(ust, text="Konuşma")
+    adim_kutu.pack(side="left", padx=10, ipady=4)
+    btn_egit = Dugme(ic, "▶  EĞİT", lambda: egit_bas(), dolu=True)
+    btn_bitir = Dugme(ic, "■  BİTİR", lambda: bitir())
+    btn_konus = Dugme(ic, "💬  KONUŞMA", lambda: konusma(), genislik=14)
     for b in (btn_egit, btn_bitir, btn_konus):
-        b.pack(side="left", padx=4)
-    durum = ttk.Label(kok, text="", padding=(10, 0))
-    durum.pack(fill="x")
-    gunluk = ScrolledText(kok, state="disabled", font=("monospace", 10))
-    gunluk.pack(fill="both", expand=True, padx=10, pady=10)
+        b.pack(side="left", padx=5)
+    btn_bitir.ac(False)
+
+    # ---- ilerleme çubuğu ve kayıp grafiği
+    ilerleme = tk.Canvas(kok, height=8, bg=R["panel"], highlightthickness=0)
+    ilerleme.pack(fill="x", padx=18, pady=(10, 0))
+    grafik = tk.Canvas(kok, height=76, bg=R["panel"], highlightthickness=1, highlightbackground=R["cizgi"])
+    grafik.pack(fill="x", padx=18, pady=(8, 0))
+    kayiplar = []
+
+    def ilerleme_ciz(oran):
+        w = max(ilerleme.winfo_width(), 1)
+        ilerleme.delete("all")
+        ilerleme.create_rectangle(0, 0, int(w * max(0.0, min(1.0, oran))), 8, fill=R["kirmizi"], outline="")
+
+    def grafik_ciz():
+        grafik.delete("all")
+        w, h = max(grafik.winfo_width(), 40), max(grafik.winfo_height(), 40)
+        grafik.create_text(8, 6, anchor="nw", text="KAYIP", font=(YAZI, 8, "bold"), fill=R["soluk"])
+        if len(kayiplar) < 2:
+            return
+        son = kayiplar[-300:]
+        lo, hi = min(son), max(son)
+        aralik = (hi - lo) or 1.0
+        nok = []
+        for i, v in enumerate(son):
+            nok.append(8 + (w - 16) * i / (len(son) - 1))
+            nok.append(h - 8 - (h - 28) * (v - lo) / aralik)
+        grafik.create_line(*nok, fill=R["kirmizi"], width=2)
+        grafik.create_text(w - 8, 6, anchor="ne", text=f"{son[-1]:.3f}", font=(YAZI, 10, "bold"), fill=R["metin"])
+
+    # ---- günlük
+    kutu = tk.Frame(kok, bg=R["panel"], highlightthickness=1, highlightbackground=R["cizgi"])
+    kutu.pack(fill="both", expand=True, padx=18, pady=12)
+    kay = tk.Scrollbar(kutu, troughcolor=R["panel"], bg=R["cizgi"], bd=0, highlightthickness=0, width=10)
+    gunluk = tk.Text(kutu, bg=R["panel"], fg=R["metin"], font=(YAZI, 10), relief="flat", bd=0,
+                     padx=10, pady=8, wrap="word", state="disabled", yscrollcommand=kay.set)
+    kay.configure(command=gunluk.yview)
+    kay.pack(side="right", fill="y")
+    gunluk.pack(side="left", fill="both", expand=True)
+    gunluk.tag_configure("kayip", foreground=R["parlak"])
+    gunluk.tag_configure("hata", foreground="#ff6b6b", font=(YAZI, 10, "bold"))
+    gunluk.tag_configure("soluk", foreground=R["soluk"])
 
     def yaz_log(s):
         kuyruk.put(("log", s))
+
+    def log_goster(s):
+        m = re.search(r"\((\d+)/(\d+)\) \| kayıp ([0-9.]+)", s)
+        if m:
+            ilerleme_ciz(int(m.group(1)) / max(1, int(m.group(2))))
+            kayiplar.append(float(m.group(3)))
+            grafik_ciz()
+        if s.startswith("Aygıt:"):
+            aygit_et.configure(text=s)
+        etiket = "hata" if s.startswith("HATA") else ("kayip" if m else "soluk")
+        gunluk.configure(state="normal")
+        gunluk.insert("end", s + "\n", etiket)
+        gunluk.see("end")
+        gunluk.configure(state="disabled")
 
     try:
         motor = Motor(yaz_log)
     except Exception as e:
         motor = None
         yaz_log(f"HATA: {e}")
-
-    def log_goster(s):
-        gunluk.configure(state="normal")
-        gunluk.insert("end", s + "\n")
-        gunluk.see("end")
-        gunluk.configure(state="disabled")
 
     def bitti():
         kuyruk.put(("bitti", ""))
@@ -268,60 +426,100 @@ def arayuz():
             n = int(adim_kutu.get())
             assert n > 0
         except Exception:
-            log_goster("Adım sayısı pozitif bir tam sayı olmalı.")
+            log_goster("HATA: adım sayısı pozitif bir tam sayı olmalı.")
             return
-        btn_egit.configure(state="disabled"); btn_konus.configure(state="disabled"); btn_bitir.configure(state="normal")
+        kayiplar.clear()
+        ilerleme_ciz(0)
+        grafik_ciz()
+        btn_egit.ac(False)
+        btn_konus.ac(False)
+        btn_bitir.ac(True)
         threading.Thread(target=motor.egit, args=(n, bitti), daemon=True).start()
 
     def bitir():
         if motor and motor.egitiyor:
             motor.dur = True
-            log_goster("Bitiriliyor, mevcut adım tamamlanınca kaydedilecek...")
+            log_goster("Bitiriliyor, mevcut adım tamamlanınca beyin kaydedilecek...")
+
+    sohbet_pen = []
 
     def konusma():
         if not motor or motor.egitiyor:
-            log_goster("Önce eğitimi bitir (Bitir düğmesi).")
+            log_goster("Önce eğitimi bitir (BİTİR düğmesi).")
+            return
+        if sohbet_pen and sohbet_pen[0].winfo_exists():
+            sohbet_pen[0].lift()
             return
         pen = tk.Toplevel(kok)
+        sohbet_pen[:] = [pen]
         pen.title("Troy ile konuşma")
-        pen.geometry("700x520")
-        satir = ttk.Frame(pen, padding=8)
-        satir.pack(fill="x")
-        tur = ttk.Combobox(satir, values=["turkce", "python", "html", "css", "javascript"], width=11, state="readonly")
-        tur.set("turkce")
-        tur.pack(side="left")
-        giris = ttk.Entry(satir)
-        giris.pack(side="left", fill="x", expand=True, padx=6)
-        sic = ttk.Combobox(satir, values=["Sakin", "Normal", "Çılgın"], width=7, state="readonly")
-        sic.set("Normal")
-        sic.pack(side="left", padx=4)
-        gonder = ttk.Button(satir, text="Gönder")
-        gonder.pack(side="left")
-        cikti = ScrolledText(pen, font=("monospace", 10), wrap="word")
-        cikti.pack(fill="both", expand=True, padx=8, pady=8)
-        cikti.insert("end", "Bir başlangıç yaz, Troy devam ettirsin. (Örnek: tür python, başlangıç: def topla)\n"
-                            "Not: Troy soru-cevap bilmiyor, yazdığın yazıyı devam ettiriyor.\n\n")
+        pen.geometry("900x660")
+        pen.configure(bg=R["zemin"])
+
+        sira = tk.Frame(pen, bg=R["zemin"])
+        sira.pack(fill="x", padx=14, pady=(12, 6))
+        tk.Label(sira, text="TÜR", font=(YAZI, 9, "bold"), fg=R["soluk"], bg=R["zemin"]).pack(side="left")
+        tur = Secici(sira, ["turkce", "python", "html", "css", "javascript"], "python")
+        tur.pack(side="left", padx=(8, 22))
+        tk.Label(sira, text="SICAKLIK", font=(YAZI, 9, "bold"), fg=R["soluk"], bg=R["zemin"]).pack(side="left")
+        sic = Secici(sira, ["Sakin", "Normal", "Çılgın"], "Normal")
+        sic.pack(side="left", padx=8)
+        tk.Frame(pen, height=2, bg=R["kirmizi"]).pack(fill="x", padx=14)
+
+        # alt çubuk önce paketlenir ki küçük pencerede kaybolmasın
+        alt = tk.Frame(pen, bg=R["panel"], highlightthickness=1, highlightbackground=R["kirmizi"])
+        alt.pack(side="bottom", fill="x", padx=14, pady=(0, 14))
+        cerceve = tk.Frame(pen, bg=R["terminal"], highlightthickness=1, highlightbackground=R["cizgi"])
+        cerceve.pack(fill="both", expand=True, padx=14, pady=12)
+        kay2 = tk.Scrollbar(cerceve, troughcolor=R["terminal"], bg=R["cizgi"], bd=0, highlightthickness=0, width=10)
+        cikti = tk.Text(cerceve, bg=R["terminal"], fg=R["metin"], font=(YAZI, 11), relief="flat", bd=0,
+                        padx=14, pady=10, wrap="word", yscrollcommand=kay2.set)
+        kay2.configure(command=cikti.yview)
+        kay2.pack(side="right", fill="y")
+        cikti.pack(side="left", fill="both", expand=True)
+        cikti.tag_configure("banner", foreground=R["kirmizi"], font=(YAZI, 11, "bold"))
+        cikti.tag_configure("komut", foreground=R["parlak"], font=(YAZI, 11, "bold"))
+        cikti.tag_configure("troy", foreground=R["metin"])
+        cikti.tag_configure("bilgi", foreground=R["soluk"])
+        cikti.insert("end", BANNER + "\n", "banner")
+        cikti.insert("end", "\nBir başlangıç yaz, Troy devam ettirsin.  Örnek: tür python, başlangıç: def topla\n"
+                            "Not: Troy soru-cevap bilmiyor, yazdığın yazıyı devam ettiriyor.\n", "bilgi")
+        cikti.configure(state="disabled")
+
+        tk.Label(alt, text="troy@kodcu:~$", font=(YAZI, 11, "bold"), fg=R["kirmizi"], bg=R["panel"]).pack(
+            side="left", padx=(10, 6), pady=8)
+        gonder = Dugme(alt, "GÖNDER ⏎", lambda: yolla(), dolu=True, genislik=10)
+        gonder.pack(side="right", padx=6, pady=5)
+        giris = tk.Entry(alt, font=(YAZI, 11), bg=R["panel"], fg=R["metin"], insertbackground=R["kirmizi"],
+                         relief="flat", highlightthickness=0)
+        giris.pack(side="left", fill="x", expand=True, ipady=4)
 
         def goster(s):
             kuyruk.put(("sohbet", (cikti, s)))
 
         def calis(t, b, c):
-            motor.yaz(t, b, c, ilerle=goster)
-            kuyruk.put(("sohbet_bitti", gonder))
+            try:
+                motor.yaz(t, b, c, ilerle=goster)
+            except Exception as e:
+                kuyruk.put(("log", f"HATA (konuşma): {e}"))
+            kuyruk.put(("sohbet_bitti", (gonder, cikti)))
 
         def yolla(_=None):
-            if str(gonder["state"]) == "disabled":
+            if not gonder.etkin:
                 return
             b = giris.get()
-            gonder.configure(state="disabled")
-            cikti.insert("end", f"\n--- [{tur.get()}] {b}\n")
+            gonder.ac(False)
+            cikti.configure(state="normal")
+            cikti.insert("end", f"\ntroy@kodcu:~$ [{tur.deger}] {b}\n", "komut")
             cikti.mark_set("baslangic", "end-1c")
             cikti.mark_gravity("baslangic", "left")
-            c = {"Sakin": 0.5, "Normal": 0.7, "Çılgın": 1.0}[sic.get()]
-            threading.Thread(target=calis, args=(tur.get(), b, c), daemon=True).start()
+            cikti.see("end")
+            cikti.configure(state="disabled")
+            c = {"Sakin": 0.5, "Normal": 0.7, "Çılgın": 1.0}[sic.deger]
+            threading.Thread(target=calis, args=(tur.deger, b, c), daemon=True).start()
 
-        gonder.configure(command=yolla)
         giris.bind("<Return>", yolla)
+        giris.insert(0, "def topla")
         giris.focus()
 
     def kontrol():
@@ -332,20 +530,30 @@ def arayuz():
                     if tur == "log":
                         log_goster(v)
                     elif tur == "bitti":
-                        btn_egit.configure(state="normal"); btn_konus.configure(state="normal"); btn_bitir.configure(state="disabled")
+                        btn_egit.ac(True)
+                        btn_konus.ac(True)
+                        btn_bitir.ac(False)
                     elif tur == "sohbet":
                         pencere_metni, s = v
+                        pencere_metni.configure(state="normal")
                         pencere_metni.delete("baslangic", "end-1c")
-                        pencere_metni.insert("end", s)
+                        pencere_metni.insert("end", s + "▌", "troy")
                         pencere_metni.see("end")
+                        pencere_metni.configure(state="disabled")
                     elif tur == "sohbet_bitti":
-                        v.configure(state="normal")
+                        gonder, pencere_metni = v
+                        pencere_metni.configure(state="normal")
+                        if pencere_metni.get("end-2c", "end-1c") == "▌":
+                            pencere_metni.delete("end-2c", "end-1c")
+                        pencere_metni.insert("end", "\n")
+                        pencere_metni.configure(state="disabled")
+                        gonder.ac(True)
                 except tk.TclError:
                     pass  # pencere kapatılmış
         except queue.Empty:
             pass
         if motor:
-            durum.configure(text=f"Beyin: {motor.adim}. adım" + ("  |  eğitiliyor..." if motor.egitiyor else ""))
+            durum.configure(text=f"BEYİN  {motor.adim}. adım" + ("   ●  EĞİTİLİYOR" if motor.egitiyor else ""))
         kok.after(100, kontrol)
 
     def kapat():
@@ -357,9 +565,6 @@ def arayuz():
             kok.destroy()
 
     kok.protocol("WM_DELETE_WINDOW", kapat)
-    btn_egit.configure(command=egit_bas)
-    btn_bitir.configure(command=bitir)
-    btn_konus.configure(command=konusma)
     kontrol()
     kok.mainloop()
 
