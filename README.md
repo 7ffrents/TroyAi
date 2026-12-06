@@ -9,6 +9,7 @@ Frdji Troy'un sıfırdan, seviye seviye geliştirilen yapay zekâsı.
 | 1 | 👶 Bebek Troy: harf harf yazmayı öğrenen minik beyin | ✅ Hazır |
 | 2 | 📚 Okul Çağı Troy: kelime parçalarıyla öğrenme, gerçek Türkçe haber metni | ✅ Hazır (`seviye2/`) |
 | 3 | 💻 Kodcu Troy: Türkçe + Python/JavaScript/HTML/CSS kodu | ✅ İlk sürüm (`seviye3/`), saçmalıyor ama kod şeklinde yazıyor |
+| 4 | 💬 Sohbetçi Troy: Kodcu Troy'un beyni + soru-cevap eğitimi | ✅ İlk sürüm (`seviye4/`), selamlaşır, basit bilgi ve hazır kod verir; hesap yapamaz |
 | 4 | 💬 Sohbetçi Troy: soru-cevap öğrenme | ⏳ |
 | 5 | 🌐 Webli Troy: tarayıcıdan sohbet | ⏳ |
 
@@ -67,3 +68,10 @@ Kodcu Troy ile yazmak için:
 cd seviye3
 ../.venv/bin/python3 yaz3.py
 ```
+
+## Seviye 4: Sohbetçi Troy
+
+- `seviye4/veri_hazirla4.py`: elle yazılmış kalıplardan soru-cevap verisi üretir (`sohbet_veri.txt`, `sohbet_test.txt`).
+- `TroyAI.py` artık `sohbet_veri.txt`'i bulursa eğitim partilerinin %35'ini soru-cevap verisinden alır; Konuşma penceresinde `sohbet` türü soruya cevap verir.
+- `seviye4/agirlik4.pt`: Kodcu Troy'un 28.709 adımlık beyni + 2.500 adım soru-cevap eğitimi (toplam 31.209 adım).
+- Sınır: Troy her soruyu tek başına görür (önceki sohbeti hatırlamaz), hesap yapamaz (eğitimde görmediği işlemlerin çoğunu yanlış bilir), bilmediği konuda uydurabilir.

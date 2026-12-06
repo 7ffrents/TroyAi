@@ -8,13 +8,15 @@ Pencerede:
   - "Kaç adım eğitilsin?" kutusuna bir sayı yaz
   - Eğit   : eğitimi başlatır (kaldığı yerden devam eder)
   - Bitir  : eğitimi durdurur ve beyni kaydeder
-  - Konuşma: Troy ile yazışma penceresini açar (eğitim bitmiş olmalı)
+  - Konuşma: Troy ile yazışma penceresini açar (eğitim bitmiş olmalı); "sohbet" türünde soru sorarsın
 
-Bu dosyanın yanında şunlar durmalı: tokenizer.json, agirlik3.pt, egitim_metni.txt
+Bu dosyanın yanında şunlar durmalı: tokenizer.json, agirlik3.pt (ya da beyin3.pt), egitim_metni.txt
+(sohbet_veri.txt de varsa eğitime soru-cevap verisi karışır)
 """
 import math
 import os
 import queue
+import random
 import threading
 import time
 
@@ -27,6 +29,7 @@ from torch.nn import functional as F
 KLASOR = os.path.dirname(os.path.abspath(__file__))
 BLOK, KATMAN, KAFA, GENISLIK, TOPLU = 256, 4, 6, 192, 16
 OGRENME = 6e-4
+SOHBET_ORAN = 0.35   # her partide örneklerin bu kadarı soru-cevap verisinden gelir (sohbet_veri.txt varsa)
 torch.set_num_threads(max(1, os.cpu_count() or 1))
 
 
@@ -109,6 +112,7 @@ class Motor:
         self.egitiyor = False
         self.dur = False
         self.veri = None
+        self.sohbet = None
         tam, hafif = yol("beyin3.pt"), yol("agirlik3.pt")
         if os.path.exists(tam):
             k = torch.load(tam, map_location="cpu", weights_only=False)
@@ -147,12 +151,36 @@ class Motor:
         n = int(0.98 * len(v))
         self.veri = (v[:n], v[n:])
         self.log(f"Veri hazır: {len(v):,} kelime parçası")
+        self._sohbet_yukle()
         return self.veri
 
-    @staticmethod
-    def _parti(d):
-        ix = torch.randint(len(d) - BLOK - 1, (TOPLU,))
-        return torch.stack([d[i:i + BLOK] for i in ix]), torch.stack([d[i + 1:i + BLOK + 1] for i in ix])
+    def _sohbet_yukle(self):
+        """sohbet_veri.txt varsa soru-cevap belgelerini de eğitime karıştırır."""
+        yol_txt, yol_npy = yol("sohbet_veri.txt"), yol("sohbet_tokenler.npy")
+        if not os.path.exists(yol_txt):
+            return
+        if os.path.exists(yol_npy) and os.path.getmtime(yol_npy) >= os.path.getmtime(yol_txt):
+            a = np.load(yol_npy)
+        else:
+            a = np.array(self.tok.encode(open(yol_txt, encoding="utf-8").read()).ids, dtype=np.uint16)
+            np.save(yol_npy, a)
+        v = torch.from_numpy(a.astype(np.int64))
+        bas = [0] + [i + 1 for i in (v == self.son).nonzero().flatten().tolist()]
+        bas = [i for i in bas if i + BLOK + 1 < len(v)]
+        if bas:
+            self.sohbet = (v, bas)
+            self.log(f"Sohbet verisi hazır: {len(v):,} kelime parçası (partilerin %{int(SOHBET_ORAN * 100)}'i)")
+
+    def _parti(self, d):
+        ix = torch.randint(len(d) - BLOK - 1, (TOPLU,)).tolist()
+        pencere = [(d, i) for i in ix]
+        if self.sohbet is not None:
+            sv, bas = self.sohbet
+            for k in range(TOPLU):
+                if random.random() < SOHBET_ORAN:
+                    pencere[k] = (sv, random.choice(bas))      # belge başından başlar
+        return (torch.stack([w[i:i + BLOK] for w, i in pencere]),
+                torch.stack([w[i + 1:i + BLOK + 1] for w, i in pencere]))
 
     def kaydet(self, opt=None, hafif=False):
         ayar = {"BLOK": BLOK, "KATMAN": KATMAN, "KAFA": KAFA, "GENISLIK": GENISLIK}
@@ -229,6 +257,25 @@ class Motor:
             if ilerle:
                 ilerle(self._metin(ids))
         return self._metin(ids)
+
+    @torch.no_grad()
+    def cevap(self, soru, sicaklik=0.6, en_fazla=220, ilerle=None):
+        """Sohbet: soruyu verir, Troy'un cevabını döndürür (<son> görünce durur)."""
+        self.model.eval()
+        ids = self.tok.encode(f"### sohbet\nSoru: {soru.strip()}\nCevap:").ids
+        n0 = len(ids)
+        for _ in range(en_fazla):
+            logits, _ = self.model(torch.tensor([ids[-BLOK:]], device=AYGIT))
+            l = logits[0, -1] / sicaklik
+            v, _ = torch.topk(l, 40)
+            l[l < v[-1]] = -float("inf")
+            yeni = torch.multinomial(F.softmax(l, dim=-1), 1).item()
+            if yeni == self.son:
+                break
+            ids.append(yeni)
+            if ilerle:
+                ilerle(self.tok.decode(ids[n0:]).strip())
+        return self.tok.decode(ids[n0:]).strip()
 
     def _metin(self, ids):
         s = self.tok.decode(ids)
@@ -459,7 +506,7 @@ def arayuz():
         sira = tk.Frame(pen, bg=R["zemin"])
         sira.pack(fill="x", padx=14, pady=(12, 6))
         tk.Label(sira, text="TÜR", font=(YAZI, 9, "bold"), fg=R["soluk"], bg=R["zemin"]).pack(side="left")
-        tur = Secici(sira, ["turkce", "python", "html", "css", "javascript"], "python")
+        tur = Secici(sira, ["sohbet", "python", "html", "css", "javascript", "turkce"], "sohbet")
         tur.pack(side="left", padx=(8, 22))
         tk.Label(sira, text="SICAKLIK", font=(YAZI, 9, "bold"), fg=R["soluk"], bg=R["zemin"]).pack(side="left")
         sic = Secici(sira, ["Sakin", "Normal", "Çılgın"], "Normal")
@@ -482,8 +529,9 @@ def arayuz():
         cikti.tag_configure("troy", foreground=R["metin"])
         cikti.tag_configure("bilgi", foreground=R["soluk"])
         cikti.insert("end", BANNER + "\n", "banner")
-        cikti.insert("end", "\nBir başlangıç yaz, Troy devam ettirsin.  Örnek: tür python, başlangıç: def topla\n"
-                            "Not: Troy soru-cevap bilmiyor, yazdığın yazıyı devam ettiriyor.\n", "bilgi")
+        cikti.insert("end", "\nSOHBET: bir soru yaz, Troy cevaplasın.  Örnek: Merhaba / 5 + 3 kaç eder / Python'da topla fonksiyonu yaz\n"
+                            "DİĞER TÜRLER (python, html...): bir başlangıç yaz, Troy devam ettirsin.  Örnek: def topla\n"
+                            "Not: Troy her soruyu tek başına görür, önceki sohbeti hatırlamaz.\n", "bilgi")
         cikti.configure(state="disabled")
 
         tk.Label(alt, text="troy@kodcu:~$", font=(YAZI, 11, "bold"), fg=R["kirmizi"], bg=R["panel"]).pack(
@@ -499,7 +547,10 @@ def arayuz():
 
         def calis(t, b, c):
             try:
-                motor.yaz(t, b, c, ilerle=goster)
+                if t == "sohbet":
+                    motor.cevap(b, c, ilerle=goster)
+                else:
+                    motor.yaz(t, b, c, ilerle=goster)
             except Exception as e:
                 kuyruk.put(("log", f"HATA (konuşma): {e}"))
             kuyruk.put(("sohbet_bitti", (gonder, cikti)))
@@ -510,16 +561,20 @@ def arayuz():
             b = giris.get()
             gonder.ac(False)
             cikti.configure(state="normal")
-            cikti.insert("end", f"\ntroy@kodcu:~$ [{tur.deger}] {b}\n", "komut")
+            etiket = "" if tur.deger == "sohbet" else f"[{tur.deger}] "
+            cikti.insert("end", f"\ntroy@kodcu:~$ {etiket}{b}\n", "komut")
             cikti.mark_set("baslangic", "end-1c")
             cikti.mark_gravity("baslangic", "left")
             cikti.see("end")
             cikti.configure(state="disabled")
-            c = {"Sakin": 0.5, "Normal": 0.7, "Çılgın": 1.0}[sic.deger]
+            if tur.deger == "sohbet":
+                c = {"Sakin": 0.3, "Normal": 0.6, "Çılgın": 1.0}[sic.deger]
+            else:
+                c = {"Sakin": 0.5, "Normal": 0.7, "Çılgın": 1.0}[sic.deger]
             threading.Thread(target=calis, args=(tur.deger, b, c), daemon=True).start()
 
         giris.bind("<Return>", yolla)
-        giris.insert(0, "def topla")
+        giris.insert(0, "Merhaba")
         giris.focus()
 
     def kontrol():

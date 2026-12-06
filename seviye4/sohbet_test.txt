@@ -1,0 +1,86 @@
+on altı eksi yedi kaçtır	16 - 7 = 9
+12 + 18 = ?	12 + 18 = 30
+on iki artı on kaç eder	Cevap 22. Çünkü 12 + 10 = 22.
+5 x 3 kaç eder	5 x 3 = 15
+on bir eksi iki nedir	Cevap 9. Çünkü 11 - 2 = 9.
+90 / 10 kaçtır	90 / 10 = 9
+on iki artı altı nedir	12 + 6 = 18
+13 - 6 işleminin sonucu nedir	Cevap 7. Çünkü 13 - 6 = 7.
+7 + 5 kaçtır	7 + 5 = 12
+sıfır çarpı altı kaçtır	0 x 6 = 0
+14 - 13 kaç eder	14 - 13 = 1
+35 bölü beş kaçtır	35 / 5 = 7
+on çarpı üç kaç eder	10 x 3 = 30
+1 + 20 = ?	Cevap 21. Çünkü 1 + 20 = 21.
+4 + 10 işleminin sonucu nedir	4 + 10 = 14
+2 x 2 = ?	2 x 2 = 4
+42 / 7 kaç eder	42 / 7 = 6
+üç artı on kaçtır	Cevap 13. Çünkü 3 + 10 = 13.
+8 + 10 kaçtır	8 + 10 = 18
+8 + 7 kaç eder	8 + 7 = 15
+bir artı on beş kaç eder	1 + 15 = 16
+13 + 19 = ?	13 + 19 = 32
+6 + 17 kaçtır	Cevap 23. Çünkü 6 + 17 = 23.
+20 - 3 kaç eder	20 - 3 = 17
+on beş artı yedi kaç eder	15 + 7 = 22
+Bana ekrana merhaba dünya yazan kod Python koduyla gösterir misin	print("Merhaba Dünya")
+Bana iki sayıyı toplayan fonksiyon Python koduyla gösterir misin	def topla(a, b):\n    return a + b
+Bana iki sayıyı çarpan fonksiyon Python koduyla gösterir misin	def carp(a, b):\n    return a * b
+Bana bir sayının çift olup olmadığını bulan fonksiyon Python koduyla gösterir misin	def cift_mi(n):\n    return n % 2 == 0
+Bana faktöriyel hesaplayan fonksiyon Python koduyla gösterir misin	def faktoriyel(n):\n    sonuc = 1\n    for i in range(2, n + 1):\n        sonuc *= i\n    return sonuc
+Bana fibonacci hesaplayan fonksiyon Python koduyla gösterir misin	def fibonacci(n):\n    a, b = 0, 1\n    for _ in range(n):\n        a, b = b, a + b\n    return a
+Bana listeyi küçükten büyüğe sıralayan fonksiyon Python koduyla gösterir misin	def sirala(liste):\n    return sorted(liste)
+Bana listedeki en büyük sayıyı bulan fonksiyon Python koduyla gösterir misin	def en_buyuk(liste):\n    return max(liste)
+Bana bir metni ters çeviren fonksiyon Python koduyla gösterir misin	def ters_cevir(metin):\n    return metin[::-1]
+Bana asal sayı kontrolü yapan fonksiyon Python koduyla gösterir misin	def asal_mi(n):\n    if n < 2:\n        return False\n    for i in range(2, int(n ** 0.5) + 1):\n        if n % i == 0:\n            return False\n    return True
+Bana palindrom kontrolü yapan fonksiyon Python koduyla gösterir misin	def palindrom_mu(metin):\n    return metin == metin[::-1]
+Bana listedeki sayıları toplayan fonksiyon Python koduyla gösterir misin	def liste_toplami(liste):\n    toplam = 0\n    for x in liste:\n        toplam += x\n    return toplam
+Bana 1'den 10'a kadar sayan döngü Python koduyla gösterir misin	for i in range(1, 11):\n    print(i)
+Bana dosya okuyan kod Python koduyla gösterir misin	with open("dosya.txt", encoding="utf-8") as f:\n    icerik = f.read()\nprint(icerik)
+Bana bir sözlük oluşturan kod Python koduyla gösterir misin	kisi = {"ad": "Ali", "yas": 12}\nprint(kisi["ad"])
+Bana bir sınıf tanımlayan kod Python koduyla gösterir misin	class Araba:\n    def __init__(self, marka):\n        self.marka = marka\n\n    def bilgi(self):\n        return "Marka: " + self.marka
+Bana kullanıcının adını soran kod Python koduyla gösterir misin	isim = input("Adın ne? ")\nprint("Merhaba", isim)
+Bana bir sayının karesini alan fonksiyon Python koduyla gösterir misin	def kare(x):\n    return x * x
+Bana listenin ortalamasını bulan fonksiyon Python koduyla gösterir misin	def ortalama(liste):\n    return sum(liste) / len(liste)
+Bana while döngüsü Python koduyla gösterir misin	sayac = 0\nwhile sayac < 5:\n    print(sayac)\n    sayac += 1
+Bana listeye eleman ekleyen kod Python koduyla gösterir misin	liste = [1, 2]\nliste.append(3)\nprint(liste)
+Bana yaşa göre if else kontrolü Python koduyla gösterir misin	yas = 18\nif yas >= 18:\n    print("Reşitsin")\nelse:\n    print("Reşit değilsin")
+Bana rastgele sayı üreten kod Python koduyla gösterir misin	import random\nprint(random.randint(1, 100))
+Bana 5'in çarpım tablosunu yazdıran kod Python koduyla gösterir misin	for i in range(1, 11):\n    print(5, "x", i, "=", 5 * i)
+Bana bir sayının karekökünü bulan kod Python koduyla gösterir misin	import math\nprint(math.sqrt(16))
+Bana bir listenin uzunluğunu bulan kod Python koduyla gösterir misin	liste = [1, 2, 3]\nprint(len(liste))
+bir başlık eklemek istiyorum, HTML kodu nedir	<h1>Merhaba Dünya</h1>
+bir paragraf eklemek istiyorum, HTML kodu nedir	<p>Bu bir paragraftır.</p>
+bir buton eklemek istiyorum, HTML kodu nedir	<button>Tıkla</button>
+bir bağlantı eklemek istiyorum, HTML kodu nedir	<a href="https://example.com">Siteye git</a>
+bir resim eklemek istiyorum, HTML kodu nedir	<img src="resim.jpg" alt="Bir resim">
+madde işaretli liste eklemek istiyorum, HTML kodu nedir	<ul>\n  <li>Elma</li>\n  <li>Armut</li>\n  <li>Muz</li>\n</ul>
+numaralı liste eklemek istiyorum, HTML kodu nedir	<ol>\n  <li>Birinci</li>\n  <li>İkinci</li>\n  <li>Üçüncü</li>\n</ol>
+bir giriş formu eklemek istiyorum, HTML kodu nedir	<form>\n  <input type="text" placeholder="Adın">\n  <button type="submit">Gönder</button>\n</form>
+bir tablo eklemek istiyorum, HTML kodu nedir	<table>\n  <tr>\n    <th>Ad</th>\n    <th>Yaş</th>\n  </tr>\n  <tr>\n    <td>Ali</td>\n    <td>12</td>\n  </tr>\n</table>
+temel bir web sayfası eklemek istiyorum, HTML kodu nedir	<!DOCTYPE html>\n<html lang="tr">\n<head>\n  <meta charset="UTF-8">\n  <title>Sayfam</title>\n</head>\n<body>\n  <h1>Merhaba</h1>\n</body>\n</html>
+kalın yazı eklemek istiyorum, HTML kodu nedir	<b>Kalın yazı</b>
+alt satıra geçme eklemek istiyorum, HTML kodu nedir	Birinci satır<br>İkinci satır
+bir şifre kutusu eklemek istiyorum, HTML kodu nedir	<input type="password" placeholder="Şifre">
+bir video eklemek istiyorum, HTML kodu nedir	<video src="video.mp4" controls></video>
+bir seçim kutusu eklemek istiyorum, HTML kodu nedir	<label><input type="checkbox"> Beni hatırla</label>
+kırmızı arka plan yapmak istiyorum, CSS ne yazmalıyım	body {\n  background-color: red;\n}
+ortalanmış yazı yapmak istiyorum, CSS ne yazmalıyım	p {\n  text-align: center;\n}
+yuvarlak köşe yapmak istiyorum, CSS ne yazmalıyım	.kutu {\n  border-radius: 12px;\n}
+gölge efekti yapmak istiyorum, CSS ne yazmalıyım	.kart {\n  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);\n}
+mavi başlık rengi yapmak istiyorum, CSS ne yazmalıyım	h1 {\n  color: blue;\n}
+büyük yazı boyutu yapmak istiyorum, CSS ne yazmalıyım	p {\n  font-size: 20px;\n}
+ortalanmış kutu yapmak istiyorum, CSS ne yazmalıyım	.kap {\n  display: flex;\n  justify-content: center;\n  align-items: center;\n}
+üzerine gelince renk değiştiren buton yapmak istiyorum, CSS ne yazmalıyım	button:hover {\n  background-color: darkred;\n}
+siyah kenarlık yapmak istiyorum, CSS ne yazmalıyım	.kutu {\n  border: 2px solid black;\n}
+kalın yazı yapmak istiyorum, CSS ne yazmalıyım	p {\n  font-weight: bold;\n}
+uyarı penceresi lazım, JavaScript kodu verir misin	alert("Merhaba!");
+konsola yazdırma lazım, JavaScript kodu verir misin	console.log("Merhaba Dünya");
+iki sayıyı toplayan fonksiyon lazım, JavaScript kodu verir misin	function topla(a, b) {\n  return a + b;\n}
+1'den 10'a kadar döngü lazım, JavaScript kodu verir misin	for (let i = 1; i <= 10; i++) {\n  console.log(i);\n}
+butona tıklama olayı lazım, JavaScript kodu verir misin	document.querySelector("button").addEventListener("click", () => {\n  alert("Tıkladın!");\n});
+dizi tanımlama lazım, JavaScript kodu verir misin	const meyveler = ["elma", "armut", "muz"];\nconsole.log(meyveler[0]);
+değişken tanımlama lazım, JavaScript kodu verir misin	let sayi = 5;\nconst isim = "Ali";
+yaşa göre if else kontrolü lazım, JavaScript kodu verir misin	if (yas >= 18) {\n  console.log("Reşit");\n} else {\n  console.log("Reşit değil");\n}
+rastgele sayı üretme lazım, JavaScript kodu verir misin	const sayi = Math.floor(Math.random() * 100);\nconsole.log(sayi);
+sayfadaki bir başlığın yazısını değiştirme lazım, JavaScript kodu verir misin	document.getElementById("baslik").textContent = "Yeni başlık";
