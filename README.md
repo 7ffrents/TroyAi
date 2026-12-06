@@ -84,3 +84,11 @@ cd seviye3
 - `TroyAI.py`: Konuşma penceresi son 2 soru-cevabı Troy'a geçmiş olarak verir (`YENİ SOHBET` düğmesi geçmişi siler). Karışım oranı `TROY_SOHBET` ortam değişkeniyle ayarlanır (varsayılan 0.35).
 - `seviye5/agirlik5.pt`: 28.709 adımlık Kodcu Troy + soru-cevap turları (toplam 37.909 adım).
 - Ölçümler (eğitimde olmayan sorularla): plaka il→kod 20/20, İngilizce kelime 20/20, sayıyı yazıyla yazma 5/15, yeni isimleri hatırlama 4/6, kod görevleri yeni soru kalıbıyla 68/106. Hesap yapamaz (eğitimde görmediği işlemlerin çoğunda yanılır).
+
+## Tarayıcıda Troy (`web/`)
+Seviye 5 beyninin (37.909 adım) tarayıcıda çalışan hali: sunucu yok, kütüphane yok.
+- `web/troy2.js`: ByteLevel BPE belirteci + 4 katmanlı GPT ileri geçişi (KV önbellekli), saf JavaScript
+- `web/agirlik.txt`: ağırlıklar (fp16, base64), `web/meta.json`: tensör listesi + belirteç
+- `web/index.html`: ROG kırmızı-siyah terminal sohbeti (tür, sıcaklık, son 2 turu hatırlama, YENİ SOHBET)
+- PyTorch ile doğrulandı: belirteç çıktıları birebir aynı, logit farkı ~0,02 (fp16 yuvarlaması)
+- Yerelde denemek için: `cd web && python3 -m http.server` ve tarayıcıda `localhost:8000`

@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TroyAI · Kodcu Troy</title>
+<style>
+:root{--zemin:#0a0a0c;--panel:#131317;--cizgi:#2a2a31;--kirmizi:#ff1f1f;--koyu:#8f1010;--parlak:#ff4d4d;--metin:#ececf0;--soluk:#8a8a94;--term:#050506;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"DejaVu Sans Mono",monospace}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--zemin);color:var(--metin);font-family:var(--mono);display:flex;flex-direction:column;max-width:960px;margin:0 auto;padding:12px 14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;border-bottom:2px solid var(--kirmizi);padding-bottom:8px}
+.logo{font:800 clamp(28px,7vw,40px)/1 system-ui,sans-serif;letter-spacing:1px}
+.logo b{color:var(--kirmizi)}
+.durum{text-align:right;font-size:12px;color:var(--soluk);line-height:1.5}
+.durum strong{color:var(--metin);font-size:13px}
+#yukle{height:6px;background:var(--panel);margin-top:10px}
+#yukle i{display:block;height:100%;width:0;background:var(--kirmizi);transition:width .2s}
+</style>
+<header>
+  <div class="logo"><b>TROY</b> AI</div>
+  <div class="durum"><strong id="beyin">BEYİN yükleniyor…</strong><br><span id="detay">Kodcu Troy · 3,4 milyon parametre</span></div>
+</header>
+<div id="yukle"><i id="yukleCubuk"></i></div>
+
+<style>
+.kontrol{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;margin:12px 0 0}
+.grup{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.grup>span{font-size:11px;font-weight:700;color:var(--soluk);letter-spacing:.5px}
+.sec{background:var(--panel);color:var(--soluk);border:1px solid var(--cizgi);font:700 12px var(--mono);padding:7px 10px;cursor:pointer;border-radius:0}
+.sec[aria-pressed=true]{background:var(--kirmizi);border-color:var(--kirmizi);color:#fff}
+.sec:hover:not([aria-pressed=true]){color:var(--parlak);border-color:var(--koyu)}
+.btn{background:var(--panel);color:var(--parlak);border:1px solid var(--kirmizi);font:700 12px var(--mono);padding:8px 12px;cursor:pointer;border-radius:0}
+.btn:hover{background:var(--koyu);color:#fff}
+.btn.dolu{background:var(--kirmizi);color:#fff}
+.btn.dolu:hover{background:var(--parlak)}
+.btn:disabled{background:var(--panel);color:#55555d;border-color:var(--cizgi);cursor:default}
+.sag{margin-left:auto}
+</style>
+<div class="kontrol">
+  <div class="grup"><span>TÜR</span><div class="grup" id="tur"></div></div>
+  <div class="grup"><span>SICAKLIK</span><div class="grup" id="sic"></div></div>
+  <button class="btn sag" id="yeni">↺ YENİ SOHBET</button>
+</div>
+
+<style>
+#cikti{flex:1;min-height:200px;overflow-y:auto;background:var(--term);border:1px solid var(--cizgi);margin:12px 0;padding:12px 14px;font-size:14px;line-height:1.55;white-space:pre-wrap;word-break:break-word}
+.banner{color:var(--kirmizi);font-weight:700;font-size:clamp(7px,2.1vw,12px);line-height:1.15;white-space:pre;margin-bottom:8px}
+.bilgi{color:var(--soluk);font-size:12.5px}
+.komut{color:var(--parlak);font-weight:700;margin-top:12px}
+.troy{color:var(--metin)}
+.imlec{color:var(--kirmizi);animation:yan 1s steps(1) infinite}
+@keyframes yan{50%{opacity:0}}
+.hata{color:#ff6b6b}
+</style>
+<div id="cikti" aria-live="polite"></div>
+
+<style>
+.alt{display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--kirmizi);padding:6px 6px 6px 12px;margin-bottom:6px}
+.alt label{color:var(--kirmizi);font-weight:700;font-size:13px;white-space:nowrap}
+.alt input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:var(--metin);font:16px var(--mono);padding:8px 0}
+.alt .btn{padding:10px 14px}
+.not{font-size:11px;color:var(--soluk);text-align:center;margin:2px 0 4px}
+@media (max-width:520px){.alt label{display:none}.sag{margin-left:0}}
+</style>
+<form class="alt" id="form" autocomplete="off">
+  <label for="giris">troy@kodcu:~$</label>
+  <input id="giris" value="Merhaba" enterkeyhint="send" disabled>
+  <button class="btn dolu" id="gonder" type="submit" disabled>GÖNDER ⏎</button>
+  <button class="btn" id="dur" type="button" hidden>■ DUR</button>
+</form>
+<div class="not">Küçük bir beyin: bilmediği şeyi uydurabilir. Her şey senin tarayıcında çalışır, hiçbir yere gönderilmez.</div>
+
+<script src="troy2.js"></script>
+<script>
+(function(){
+  const $=(s)=>document.getElementById(s);
+  const BANNER=[" _____ ____   ___  __   __","|_   _|  _ \\ / _ \\ \\ \\ / /","  | | | |_) | | | | \\ V / ","  | | |  _ <| |_| |  | |  ","  |_| |_| \\_\\\\___/   |_|  "].join("\n");
+  const cikti=$("cikti"),giris=$("giris"),gonder=$("gonder"),dur=$("dur"),form=$("form");
+  const TURLER=["sohbet","python","html","css","javascript","turkce"];
+  const SIC={"Sakin":[0.3,0.5],"Normal":[0.6,0.7],"Çılgın":[1.0,1.0]};
+  let tur="sohbet",sic="Normal",gecmis=[],troy=null,calisiyor=false,durdur=false;
+
+  function secici(kap,liste,varsayilan,degis){
+    const dugmeler=liste.map((s)=>{const b=document.createElement("button");b.type="button";b.className="sec";b.textContent=s;
+      b.onclick=()=>{degis(s);dugmeler.forEach((x)=>x.setAttribute("aria-pressed",x===b));};
+      b.setAttribute("aria-pressed",s===varsayilan);kap.appendChild(b);return b;});
+  }
+  secici($("tur"),TURLER,tur,(s)=>{tur=s;giris.placeholder=s==="sohbet"?"bir şey sor…":"bir başlangıç yaz, örn: def topla";});
+  secici($("sic"),Object.keys(SIC),sic,(s)=>{sic=s;});
+
+  function ekle(sinif,metin){const d=document.createElement("div");d.className=sinif;d.textContent=metin;cikti.appendChild(d);cikti.scrollTop=cikti.scrollHeight;return d;}
+  ekle("banner",BANNER);
+  ekle("bilgi","SOHBET: bir soru yaz, Troy cevaplasın.  Örnek: Merhaba / 5 + 3 kaç eder / Python'da topla fonksiyonu yaz\nDİĞER TÜRLER (python, html...): bir başlangıç yaz, Troy devam ettirsin.  Örnek: def topla\nTroy son 2 soru-cevabı hatırlar. Konu değişirken YENİ SOHBET'e bas.");
+
+  $("yeni").onclick=()=>{if(calisiyor)return;gecmis=[];ekle("bilgi","\n--- yeni sohbet: Troy önceki konuşmayı unuttu ---");};
+  dur.onclick=()=>{durdur=true;};
+
+  form.addEventListener("submit",async(e)=>{
+    e.preventDefault();
+    if(!troy||calisiyor)return;
+    const b=giris.value;
+    if(!b.trim())return;
+    calisiyor=true;durdur=false;gonder.disabled=true;dur.hidden=false;
+    ekle("komut","troy@kodcu:~$ "+(tur==="sohbet"?"":"["+tur+"] ")+b);
+    const kutu=ekle("troy","");
+    const imlec=document.createElement("span");imlec.className="imlec";imlec.textContent="▌";
+    const goster=(s)=>{kutu.textContent=s;kutu.appendChild(imlec);cikti.scrollTop=cikti.scrollHeight;};
+    goster("");
+    const c=SIC[sic][tur==="sohbet"?0:1];
+    try{
+      if(tur==="sohbet"){
+        const cvp=await troy.cevap(b,c,gecmis,goster,()=>durdur);
+        if(cvp){gecmis.push([b,cvp]);gecmis=gecmis.slice(-2);}
+        kutu.textContent=cvp||"(Troy cevap veremedi, bir daha dene)";
+      }else{
+        kutu.textContent=await troy.yaz(tur,b,c,goster,()=>durdur);
+      }
+    }catch(err){kutu.className="hata";kutu.textContent="HATA: "+err.message;}
+    calisiyor=false;dur.hidden=true;gonder.disabled=false;giris.focus();
+  });
+
+  async function oku(url,ilerle){
+    const r=await fetch(url);if(!r.ok)throw new Error(url+" indirilemedi ("+r.status+")");
+    const toplam=+r.headers.get("content-length")||0;
+    if(!r.body||!toplam){ilerle(0.5);return r.text();}
+    const rd=r.body.getReader(),dec=new TextDecoder();let s="",n=0;
+    for(;;){const {done,value}=await rd.read();if(done)break;n+=value.length;s+=dec.decode(value,{stream:true});ilerle(n/toplam);}
+    return s+dec.decode();
+  }
+  (async()=>{
+    try{
+      const cub=$("yukleCubuk");
+      const meta=JSON.parse(await oku("meta.json",()=>{}));
+      cub.style.width="5%";
+      const b64=await oku("agirlik.txt",(o)=>{cub.style.width=(5+o*85)+"%";});
+      $("beyin").textContent="BEYİN işleniyor…";await new Promise((r)=>setTimeout(r,30));
+      troy=new TroyJS.Troy(meta,b64);
+      cub.style.width="100%";
+      $("beyin").textContent="BEYİN  "+troy.adimSayisi+". adım";
+      $("detay").textContent="● HAZIR · tarayıcıda çalışıyor";
+      giris.disabled=false;gonder.disabled=false;giris.focus();
+      ekle("bilgi","\nBeyin hazır. Yaz bakalım 👇");
+    }catch(err){$("beyin").textContent="HATA";ekle("hata","Beyin yüklenemedi: "+err.message);}
+  })();
+})();
+</script>
+</body>
+</html>
