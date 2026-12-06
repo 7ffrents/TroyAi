@@ -10,6 +10,7 @@ Frdji Troy'un sıfırdan, seviye seviye geliştirilen yapay zekâsı.
 | 2 | 📚 Okul Çağı Troy: kelime parçalarıyla öğrenme, gerçek Türkçe haber metni | ✅ Hazır (`seviye2/`) |
 | 3 | 💻 Kodcu Troy: Türkçe + Python/JavaScript/HTML/CSS kodu | ✅ İlk sürüm (`seviye3/`), saçmalıyor ama kod şeklinde yazıyor |
 | 4 | 💬 Sohbetçi Troy: Kodcu Troy'un beyni + soru-cevap eğitimi | ✅ İlk sürüm (`seviye4/`), selamlaşır, basit bilgi ve hazır kod verir; hesap yapamaz |
+| 5 | 🧠 Hafızalı Troy: önceki 2 soru-cevabı hatırlar, daha çok bilgi (plaka, İngilizce, sayılar) | ✅ İlk sürüm (`seviye5/`) |
 | 4 | 💬 Sohbetçi Troy: soru-cevap öğrenme | ⏳ |
 | 5 | 🌐 Webli Troy: tarayıcıdan sohbet | ⏳ |
 
@@ -75,3 +76,11 @@ cd seviye3
 - `TroyAI.py` artık `sohbet_veri.txt`'i bulursa eğitim partilerinin %35'ini soru-cevap verisinden alır; Konuşma penceresinde `sohbet` türü soruya cevap verir.
 - `seviye4/agirlik4.pt`: Kodcu Troy'un 28.709 adımlık beyni + 2.500 adım soru-cevap eğitimi (toplam 31.209 adım).
 - Sınır: Troy her soruyu tek başına görür (önceki sohbeti hatırlamaz), hesap yapamaz (eğitimde görmediği işlemlerin çoğunu yanlış bilir), bilmediği konuda uydurabilir.
+
+## Seviye 5: Hafızalı Troy
+
+- `seviye5/veri_hazirla5.py`: Seviye 4 verisine plakalar, sayıların yazıyla yazılışı, İngilizce kelimeler, Türkiye/dünya/bilgisayar bilgisi ve çok turlu sohbet belgeleri ekler (~10.000 belge).
+- Çok turlu belgeler: isim hatırlama, "Peki Japonya'nın başkenti?" gibi devam soruları, "bir daha söyle", rastgele geçmişli sorular.
+- `TroyAI.py`: Konuşma penceresi son 2 soru-cevabı Troy'a geçmiş olarak verir (`YENİ SOHBET` düğmesi geçmişi siler). Karışım oranı `TROY_SOHBET` ortam değişkeniyle ayarlanır (varsayılan 0.35).
+- `seviye5/agirlik5.pt`: 28.709 adımlık Kodcu Troy + soru-cevap turları (toplam 37.909 adım).
+- Ölçümler (eğitimde olmayan sorularla): plaka il→kod 20/20, İngilizce kelime 20/20, sayıyı yazıyla yazma 5/15, yeni isimleri hatırlama 4/6, kod görevleri yeni soru kalıbıyla 68/106. Hesap yapamaz (eğitimde görmediği işlemlerin çoğunda yanılır).

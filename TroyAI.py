@@ -29,7 +29,7 @@ from torch.nn import functional as F
 KLASOR = os.path.dirname(os.path.abspath(__file__))
 BLOK, KATMAN, KAFA, GENISLIK, TOPLU = 256, 4, 6, 192, 16
 OGRENME = 6e-4
-SOHBET_ORAN = 0.35   # her partide örneklerin bu kadarı soru-cevap verisinden gelir (sohbet_veri.txt varsa)
+SOHBET_ORAN = float(os.environ.get("TROY_SOHBET", "0.35"))   # her partide örneklerin bu kadarı soru-cevap verisinden gelir (sohbet_veri.txt varsa)
 torch.set_num_threads(max(1, os.cpu_count() or 1))
 
 
@@ -259,11 +259,19 @@ class Motor:
         return self._metin(ids)
 
     @torch.no_grad()
-    def cevap(self, soru, sicaklik=0.6, en_fazla=220, ilerle=None):
-        """Sohbet: soruyu verir, Troy'un cevabını döndürür (<son> görünce durur)."""
+    def cevap(self, soru, sicaklik=0.6, en_fazla=220, ilerle=None, gecmis=None):
+        """Sohbet: soruyu (ve varsa önceki turları) verir, Troy'un cevabını döndürür.
+        <son> ya da yeni bir "Soru:" satırı görünce durur. gecmis = [(soru, cevap), ...]"""
         self.model.eval()
-        ids = self.tok.encode(f"### sohbet\nSoru: {soru.strip()}\nCevap:").ids
+        turlar = list(gecmis or [])[-2:]
+        while True:
+            metin = "### sohbet\n" + "".join(f"Soru: {s}\nCevap: {c}\n" for s, c in turlar)
+            ids = self.tok.encode(metin + f"Soru: {soru.strip()}\nCevap:").ids
+            if len(ids) <= BLOK - 60 or not turlar:
+                break
+            turlar.pop(0)                                   # sığmıyorsa en eski turu at
         n0 = len(ids)
+        cevap = ""
         for _ in range(en_fazla):
             logits, _ = self.model(torch.tensor([ids[-BLOK:]], device=AYGIT))
             l = logits[0, -1] / sicaklik
@@ -273,9 +281,15 @@ class Motor:
             if yeni == self.son:
                 break
             ids.append(yeni)
+            cevap = self.tok.decode(ids[n0:])
+            if "\nSoru:" in cevap:
+                cevap = cevap.split("\nSoru:")[0]
+                break
             if ilerle:
-                ilerle(self.tok.decode(ids[n0:]).strip())
-        return self.tok.decode(ids[n0:]).strip()
+                ilerle(cevap.strip())
+        if ilerle:
+            ilerle(cevap.strip())          # "Soru" gibi yarım kalan kısım ekranda kalmasın
+        return cevap.strip()
 
     def _metin(self, ids):
         s = self.tok.decode(ids)
@@ -511,6 +525,9 @@ def arayuz():
         tk.Label(sira, text="SICAKLIK", font=(YAZI, 9, "bold"), fg=R["soluk"], bg=R["zemin"]).pack(side="left")
         sic = Secici(sira, ["Sakin", "Normal", "Çılgın"], "Normal")
         sic.pack(side="left", padx=8)
+        gecmis = []        # (soru, cevap) çiftleri: Troy son 2 turu hatırlar
+        yeni_btn = Dugme(sira, "↺ YENİ SOHBET", lambda: temizle(), genislik=15)
+        yeni_btn.pack(side="right")
         tk.Frame(pen, height=2, bg=R["kirmizi"]).pack(fill="x", padx=14)
 
         # alt çubuk önce paketlenir ki küçük pencerede kaybolmasın
@@ -531,7 +548,7 @@ def arayuz():
         cikti.insert("end", BANNER + "\n", "banner")
         cikti.insert("end", "\nSOHBET: bir soru yaz, Troy cevaplasın.  Örnek: Merhaba / 5 + 3 kaç eder / Python'da topla fonksiyonu yaz\n"
                             "DİĞER TÜRLER (python, html...): bir başlangıç yaz, Troy devam ettirsin.  Örnek: def topla\n"
-                            "Not: Troy her soruyu tek başına görür, önceki sohbeti hatırlamaz.\n", "bilgi")
+                            "Not: Troy son 2 soru-cevabı hatırlar. Konu değiştirirken YENİ SOHBET düğmesine basabilirsin.\n", "bilgi")
         cikti.configure(state="disabled")
 
         tk.Label(alt, text="troy@kodcu:~$", font=(YAZI, 11, "bold"), fg=R["kirmizi"], bg=R["panel"]).pack(
@@ -545,10 +562,20 @@ def arayuz():
         def goster(s):
             kuyruk.put(("sohbet", (cikti, s)))
 
+        def temizle():
+            gecmis.clear()
+            cikti.configure(state="normal")
+            cikti.insert("end", "\n--- yeni sohbet: Troy önceki konuşmayı unuttu ---\n", "bilgi")
+            cikti.see("end")
+            cikti.configure(state="disabled")
+
         def calis(t, b, c):
             try:
                 if t == "sohbet":
-                    motor.cevap(b, c, ilerle=goster)
+                    cvp = motor.cevap(b, c, ilerle=goster, gecmis=list(gecmis))
+                    if cvp:
+                        gecmis.append((b, cvp))
+                        del gecmis[:-2]
                 else:
                     motor.yaz(t, b, c, ilerle=goster)
             except Exception as e:

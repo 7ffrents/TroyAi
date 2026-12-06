@@ -334,8 +334,9 @@ def uret():
     k_e, k_t = kod_uret()
     # v1 test dosyası varsa: oradaki matematik işlemleri eğitimden çıkar (temiz test)
     yasak = set()
-    if os.path.exists("sohbet_test_v1.txt"):
-        for satir in open("sohbet_test_v1.txt", encoding="utf-8").read().split("\n"):
+    v1 = os.path.join(os.path.dirname(os.path.abspath(__file__)), "sohbet_test_v1.txt")
+    if os.path.exists(v1):
+        for satir in open(v1, encoding="utf-8").read().split("\n"):
             soru_c, _, cevap_c = satir.partition("\t")
             if "=" in cevap_c and "\\n" not in cevap_c:
                 yasak.add(cevap_c.split(". Çünkü ")[-1].strip(" ."))
