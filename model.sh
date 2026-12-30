@@ -1,7 +1,8 @@
 #!/bin/sh
-# Qwen 3.5 4B'yi kurar (ilk seferde yaklasik 3.3 GB indirir) ve acar.  Calistirma: sh model.sh
+# Qwen 3.5 4B'yi kurar (ilk seferde yaklasik 3.3 GB indirir), TroyAI yapar ve acar.  Calistirma: sh model.sh
 # Sohbetten cikmak icin: /bye
 set -e
+cd "$(dirname "$0")"
 
 if ! command -v ollama >/dev/null 2>&1; then
     sudo apt-get update || true
@@ -14,4 +15,6 @@ if ! ollama list >/dev/null 2>&1; then
     sleep 5
 fi
 
-ollama run qwen3.5:4b --think=false
+ollama pull qwen3.5:4b
+ollama create troyai -f Modelfile
+ollama run troyai --think=false
